@@ -77,6 +77,9 @@ fz_new_output_to_tempfile(fz_context *ctx, char **namep)
 		}
 	}
 	while (out == NULL);
+#elif defined(__wasi__)
+	(void)namebuf;
+	fz_throw(ctx, FZ_ERROR_SYSTEM, "temporary files are not supported on WASI");
 #else
 	{
 		FILE *file;

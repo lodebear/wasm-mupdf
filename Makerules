@@ -393,3 +393,29 @@ ifeq "$(OS)" "pyodide"
   HAVE_LIBCRYPTO=no
   CFLAGS += -pthread
 endif
+
+# Standalone WASI build (wasm32-wasip2 component) for monocp, via wasi-sdk-33.
+# mupdf is C and uses setjmp/longjmp (fz_try) -> SjLj lowering; force the standardized
+# exnref EH variant so the module runs on Wasmtime. Bundled third-party libs only.
+#      make OS=wasi
+ifeq "$(OS)" "wasi"
+  build_prefix += wasi/
+  # Set WASI_SDK or WASI_SDK_PATH to your wasi-sdk installation.
+  WASI_SDK ?= $(WASI_SDK_PATH)
+  WASI_SYSROOT := $(WASI_SDK)/share/wasi-sysroot
+  CC = $(WASI_SDK)/bin/clang
+  CXX = $(WASI_SDK)/bin/clang++
+  AR = $(WASI_SDK)/bin/llvm-ar
+  LD = $(WASI_SDK)/bin/clang
+  HAVE_GLUT = no
+  HAVE_X11 = no
+  HAVE_OBJCOPY = no
+  HAVE_LIBCRYPTO = no
+  HAVE_PTHREAD = no
+  CFLAGS += --target=wasm32-wasip2 --sysroot=$(WASI_SYSROOT)
+  CFLAGS += -mllvm -wasm-enable-sjlj -mllvm -wasm-use-legacy-eh=false
+  CFLAGS += -D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_PROCESS_CLOCKS -D_WASI_EMULATED_GETPID -D_WASI_EMULATED_MMAN
+  LDFLAGS += --target=wasm32-wasip2 --sysroot=$(WASI_SYSROOT)
+  LDFLAGS += -L$(WASI_SYSROOT)/lib/wasm32-wasip2/eh
+  LIBS += -lsetjmp -lwasi-emulated-signal -lwasi-emulated-process-clocks -lwasi-emulated-getpid -lwasi-emulated-mman
+endif
